@@ -24,16 +24,22 @@ Laptops reported with this issue include ASUS Zenbook S16 and Vivobook, Minisfor
 
 ## Quick Fix
 
+Download the latest release script, read it, then run it:
+
 ```bash
-cd amd-strix-gpu-fix
+curl -fsSLO https://github.com/skorphil/amd-ryzen-ai-gpu-fix/releases/latest/download/fix-gpu-stability.sh
+less fix-gpu-stability.sh
 sudo bash fix-gpu-stability.sh
 ```
 
-Then **reboot** and verify:
+Then **reboot** and verify with [check-gpu-stability.sh](check-gpu-stability.sh):
 
 ```bash
+curl -fsSLO https://github.com/skorphil/amd-ryzen-ai-gpu-fix/releases/latest/download/check-gpu-stability.sh
 bash check-gpu-stability.sh
 ```
+
+See [Releases](https://github.com/skorphil/amd-ryzen-ai-gpu-fix/releases) for the changelog.
 
 The script first checks the current state. If the fix is missing, it asks `Apply now? [y/N]` before changing anything. When you confirm, it sets `amdgpu.dcdebugmask=0x410` in `GRUB_CMDLINE_LINUX` (replacing any older `amdgpu.dcdebugmask` value, with a backup) and regenerates the GRUB config.
 
