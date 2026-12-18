@@ -26,18 +26,13 @@ Laptops reported with this issue include ASUS Zenbook S16 and Vivobook, Minisfor
 
 ## Quick Fix
 
-Download the script, read it, then run it. It checks the current state and offers to apply the fix, or to remove it if it is already in place:
+Run the script directly. It checks the current state and offers to apply the fix, or to remove it if it is already in place. Source: [fix-gpu-stability.sh](fix-gpu-stability.sh).
 
 ```bash
-curl -fsSLO https://github.com/skorphil/amd-ryzen-ai-gpu-fix/releases/latest/download/fix-gpu-stability.sh
-less fix-gpu-stability.sh
-sudo bash fix-gpu-stability.sh
+curl -fsSL https://github.com/skorphil/amd-ryzen-ai-gpu-fix/releases/latest/download/fix-gpu-stability.sh | sudo bash
 ```
 
-- **Not applied:** asks `Apply now? [y/N]`, then sets `amdgpu.dcdebugmask=0x410` in `GRUB_CMDLINE_LINUX` (replacing any older value, with a backup) and regenerates the GRUB config.
-- **Already applied:** reports `Fix already in place` and asks `Remove the fix? [y/N]`.
-
-Reboot after applying or removing, then run the script again to confirm the state.
+Reboot after applying or removing, then run the same command again to confirm the state.
 
 See [Releases](https://github.com/skorphil/amd-ryzen-ai-gpu-fix/releases) for the changelog.
 
