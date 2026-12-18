@@ -36,7 +36,7 @@ The fix uses `0x410` (PSR + Replay). Earlier versions of this repo used `0x10` o
 | `amdgpu.dcdebugmask=0x410` | **Required** (applied by script) | Covers PSR and Panel Replay. Reported to fix freezes on Strix Point and Gorgon Point. |
 | `amdgpu.dcdebugmask=0x412` | Escalation | Adds memory stutter disable if freezes persist. |
 | BIOS UMA Frame Buffer 4GB/8GB | Optional | Common community suggestion. Not verified as required. |
-| `snd_hda_intel power_save=0` | Unverified | The link to VCN timeouts is a correlation, not proven. Not checked by `check-gpu-stability.sh`. |
+| `snd_hda_intel power_save=0` | Unverified | The link to VCN timeouts is a correlation, not proven. Not set by `fix-gpu-stability.sh`. |
 
 Power cost: PSR and Panel Replay save a small amount of panel power. Reports describe the cost as minor (around 0.1–0.3 W on the panel) and accepted as the trade-off.
 
