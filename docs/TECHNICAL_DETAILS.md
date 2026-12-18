@@ -51,7 +51,7 @@ These are no longer recommended and are not applied by the scripts.
 | `snd_hda_intel power_save=0` | Link to VCN timeouts unverified. VCN issues were fixed by a register read-back kernel patch and firmware updates. | [Framework #71364](https://community.frame.work/t/71364), [Ubuntu Bug #2163311](https://bugs.launchpad.net/ubuntu/+source/linux-hwe-7.0/+bug/2163311) |
 | `amdgpu.gpu_recovery=1` | Built into modern kernels. Does not address the root cause. | Kernel defaults |
 | `amdgpu.dc=0` | Disables the whole Display Core, too broad. Used as a last resort in some reports. | [Nur Azhar](https://nurazhar.com/amdgpu-dmcub-black-screen-psr-fix) |
-| TuneD profile patching | Adds maintenance overhead with no verified benefit. The uninstaller still removes profiles left by older versions. | Community guides |
+| TuneD profile patching | Adds maintenance overhead with no verified benefit. The script still removes profiles left by older versions. | Community guides |
 
 ## Related Reports
 
