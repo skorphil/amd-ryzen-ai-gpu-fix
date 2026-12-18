@@ -10,6 +10,8 @@ The cause is the display engine's power-saving panel features: **Panel Self Refr
 
 Details, evidence, and removed workarounds: [docs/TECHNICAL_DETAILS.md](docs/TECHNICAL_DETAILS.md).
 
+**Central source:** [drm/amd #4141](https://gitlab.freedesktop.org/drm/amd/-/work_items/4141): "7840U/780M: `flip_done timed out`, leads to frozen display." Reports from Framework, Fedora, Arch, and Red Hat link here. Upstream patches to fix `flip_done` timeouts were posted to amd-gfx in 2026 and are still under review.
+
 **Tested with:** Ryzen AI 9 HX 370 + Radeon 890M, Fedora 44, kernel `7.2.9-200.fc44.x86_64`.
 
 ## Supported Platforms
