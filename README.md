@@ -43,6 +43,18 @@ See [Releases](https://github.com/skorphil/amd-ryzen-ai-gpu-fix/releases) for th
 
 If the freeze persists after the reboot, see [Troubleshooting](#troubleshooting).
 
+### Applied changes
+
+What `fix-gpu-stability.sh` changes, and why:
+
+| Change | What it does and why it works | References |
+|--------|-------------------------------|------------|
+| `amdgpu.dcdebugmask=0x410` in GRUB | Sets bits `0x10` (PSR and PSR-SU) and `0x400` (Panel Replay) in the kernel's `DC_DEBUG_MASK`. The display driver then never enters the panel self-refresh states that hang the pipeline. The script replaces any older `dcdebugmask` value, so only one remains. | [amd_shared.h](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/amd/include/amd_shared.h), [Framework KB](https://knowledgebase.frame.work/psr-display-flicker-workaround-for-linux-SJTKb7VMl), [Omarchy #20631](https://github.com/omacom/omarchy/issues/20631) |
+| GRUB config regenerated, backup kept | The parameter is read at boot, so the GRUB config must be rebuilt. The original file is saved as `/etc/default/grub.backup.<timestamp>`. | - |
+| Removal (optional): old files cleaned up | Removes `amdgpu.dcdebugmask` from GRUB and the files from older versions (`/etc/modprobe.d/amd-strix-stability.conf`, TuneD profiles, scripts in `/usr/local/bin`). Backup kept as `/etc/default/grub.bak-amd-strix-uninstall`. | - |
+
+Not changed: `amdgpu.sg_display=0`, `snd_hda_intel power_save=0`, and BIOS settings. See [docs/TECHNICAL_DETAILS.md](docs/TECHNICAL_DETAILS.md) for why.
+
 ### Optional: fixed BIOS UMA buffer
 
 Helps stability but is not verified as required:
