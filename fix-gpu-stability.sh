@@ -31,10 +31,15 @@ has_required_bits() {
     [[ -n "$value" ]] && (( (value & REQUIRED_MASK) == REQUIRED_MASK ))
 }
 
-# Reads a yes/no answer from the terminal, so it also works with: curl ... | sudo bash
+# Asks a yes/no question on the terminal (works with: curl ... | sudo bash).
+# Only "y" confirms. Enter or anything else cancels.
 ask() {
-    local answer
-    read -r -p "$1 [y/N] " answer 2>/dev/null < /dev/tty || answer=""
+    local answer=""
+    if ! { printf '\n%s\n  Type y and press Enter to confirm, or just press Enter to cancel: ' "$1" > /dev/tty; } 2>/dev/null; then
+        echo "No terminal available, nothing changed."
+        return 1
+    fi
+    read -r answer < /dev/tty
     echo ""
     [[ "$answer" =~ ^[Yy]$ ]]
 }
@@ -112,7 +117,7 @@ GRUB_VALUE=$(get_mask_value "$GRUB_DEFAULT")
 if has_required_bits "$RUNNING_VALUE"; then
     echo -e "${GREEN}✓ Fix already in place${NC} (amdgpu.dcdebugmask=$RUNNING_VALUE is active)"
     echo ""
-    if ask "Remove the fix?"; then
+    if ask "Remove the fix? This deletes amdgpu.dcdebugmask from GRUB and restores the default panel power saving (PSR/Panel Replay)."; then
         remove_fix
         echo ""
         echo -e "${YELLOW}IMPORTANT: A REBOOT IS REQUIRED${NC} for the removal to take effect."
@@ -135,7 +140,7 @@ fi
 echo "This will set $REQUIRED_PARAM in $GRUB_DEFAULT and update GRUB."
 echo ""
 
-if ask "Apply now?"; then
+if ask "Apply the fix now? This sets amdgpu.dcdebugmask=0x410 in $GRUB_DEFAULT (a backup is kept)."; then
     apply_fix
     echo ""
     echo -e "${GREEN}=== Fix Applied ===${NC}"

@@ -1,4 +1,4 @@
-# AMD Strix Point GPU Stability Fix
+# AMD Ryzen AI GPU Stability Fix
 
 Fixes display freezes and black screens on AMD Strix-family laptops (Strix Point, Gorgon Point, Strix Halo) running **Linux kernel 7.0+**.
 
