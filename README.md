@@ -35,7 +35,7 @@ Then **reboot** and verify:
 bash check-gpu-stability.sh
 ```
 
-The script sets `amdgpu.dcdebugmask=0x410` in `GRUB_CMDLINE_LINUX` (replacing any older `amdgpu.dcdebugmask` value, with a backup) and regenerates the GRUB config.
+The script first checks the current state. If the fix is missing, it asks `Apply now? [y/N]` before changing anything. When you confirm, it sets `amdgpu.dcdebugmask=0x410` in `GRUB_CMDLINE_LINUX` (replacing any older `amdgpu.dcdebugmask` value, with a backup) and regenerates the GRUB config.
 
 If the freeze persists after the reboot, see [Troubleshooting](#troubleshooting).
 
