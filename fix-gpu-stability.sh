@@ -1,21 +1,20 @@
 #!/bin/bash
 # =============================================================================
-# Minimal AMD Strix GPU Stability Fix
+# AMD Ryzen AI GPU Stability Fix
 # =============================================================================
-# This script applies the essential fix for AMD Ryzen AI display hangs:
-# - amdgpu.dcdebugmask=0x410 (disables PSR, PSR-SU and Panel Replay)
+# Checks the system, then offers to apply or remove amdgpu.dcdebugmask=0x410
+# (disables PSR, PSR-SU and Panel Replay).
 #
 # Other workarounds have been DEPRECATED - see docs/TECHNICAL_DETAILS.md.
+# Usage: sudo bash fix-gpu-stability.sh
 # =============================================================================
 
-# Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# Configuration
 GRUB_DEFAULT="${GRUB_DEFAULT:-/etc/default/grub}"
 CMDLINE_FILE="${CMDLINE_FILE:-/proc/cmdline}"
 REQUIRED_PARAM="amdgpu.dcdebugmask=0x410"
@@ -32,16 +31,76 @@ has_required_bits() {
     [[ -n "$value" ]] && (( (value & REQUIRED_MASK) == REQUIRED_MASK ))
 }
 
-# Check root
+# Reads a yes/no answer from the terminal, so it also works with: curl ... | sudo bash
+ask() {
+    local answer
+    read -r -p "$1 [y/N] " answer 2>/dev/null < /dev/tty || answer=""
+    echo ""
+    [[ "$answer" =~ ^[Yy]$ ]]
+}
+
+update_grub() {
+    local cfg
+    echo -e "${BLUE}Updating GRUB bootloader...${NC}"
+    if command -v grub2-mkconfig >/dev/null 2>&1; then
+        for cfg in /boot/grub2/grub.cfg /boot/efi/EFI/*/grub.cfg; do
+            if [[ -f "$cfg" ]]; then
+                grub2-mkconfig -o "$cfg" >/dev/null 2>&1
+                echo -e "${GREEN}✓ GRUB updated ($cfg)${NC}"
+                return
+            fi
+        done
+    elif command -v update-grub >/dev/null 2>&1; then
+        update-grub >/dev/null 2>&1
+        echo -e "${GREEN}✓ GRUB updated${NC}"
+        return
+    fi
+    echo -e "${YELLOW}Warning: Could not find GRUB update command${NC}"
+    echo "         Please run: grub2-mkconfig -o /boot/grub2/grub.cfg"
+}
+
+apply_fix() {
+    echo -e "${BLUE}Setting $REQUIRED_PARAM in GRUB...${NC}"
+    cp "$GRUB_DEFAULT" "$GRUB_DEFAULT.backup.$(date +%Y%m%d%H%M%S)"
+
+    # Replace any older amdgpu.dcdebugmask value (e.g. 0x10) so only one remains
+    sed -i -E '/^GRUB_CMDLINE_LINUX=/ s/ ?amdgpu\.dcdebugmask=[^ "]*//' "$GRUB_DEFAULT"
+    if grep -q "^GRUB_CMDLINE_LINUX=" "$GRUB_DEFAULT"; then
+        sed -i "s/^GRUB_CMDLINE_LINUX=\"/GRUB_CMDLINE_LINUX=\"$REQUIRED_PARAM /" "$GRUB_DEFAULT"
+    else
+        echo "GRUB_CMDLINE_LINUX=\"$REQUIRED_PARAM\"" >> "$GRUB_DEFAULT"
+    fi
+    echo -e "${GREEN}✓ Set $REQUIRED_PARAM${NC}"
+
+    update_grub
+}
+
+remove_fix() {
+    echo -e "${BLUE}Removing amdgpu.dcdebugmask from GRUB...${NC}"
+    cp "$GRUB_DEFAULT" "$GRUB_DEFAULT.bak-amd-strix-uninstall"
+    sed -i -E '/^GRUB_CMDLINE_LINUX=/ s/ ?amdgpu\.dcdebugmask=[^ "]*//; s/^(GRUB_CMDLINE_LINUX=")  */\1/' "$GRUB_DEFAULT"
+    echo -e "${GREEN}✓ Removed (backup: $GRUB_DEFAULT.bak-amd-strix-uninstall)${NC}"
+
+    update_grub
+
+    # Clean up files installed by older versions of this fix
+    rm -f /etc/modprobe.d/amd-strix-stability.conf
+    if command -v tuned-adm >/dev/null; then
+        rm -rf /etc/tuned/profiles/*-amd-strix
+        rm -f /etc/tuned/ppd.conf
+        systemctl restart tuned tuned-ppd 2>/dev/null
+    fi
+    rm -f /usr/local/bin/check-gpu-stability.sh /usr/local/bin/fix-gpu-stability.sh
+}
+
 if [[ $EUID -ne 0 ]]; then
-   echo -e "${RED}Error: This script must be run as root (use sudo)${NC}"
-   exit 1
+    echo -e "${RED}Error: This script must be run as root (use sudo)${NC}"
+    exit 1
 fi
 
-echo -e "${BLUE}=== AMD Strix GPU Minimal Fix ===${NC}"
+echo -e "${BLUE}=== AMD Ryzen AI GPU Stability Fix ===${NC}"
 echo ""
 
-# Check if GRUB config exists
 if [[ ! -f "$GRUB_DEFAULT" ]]; then
     echo -e "${RED}Error: $GRUB_DEFAULT not found${NC}"
     exit 1
@@ -52,6 +111,14 @@ GRUB_VALUE=$(get_mask_value "$GRUB_DEFAULT")
 
 if has_required_bits "$RUNNING_VALUE"; then
     echo -e "${GREEN}✓ Fix already in place${NC} (amdgpu.dcdebugmask=$RUNNING_VALUE is active)"
+    echo ""
+    if ask "Remove the fix?"; then
+        remove_fix
+        echo ""
+        echo -e "${YELLOW}IMPORTANT: A REBOOT IS REQUIRED${NC} for the removal to take effect."
+    else
+        echo "Fix kept."
+    fi
     exit 0
 fi
 
@@ -68,57 +135,12 @@ fi
 echo "This will set $REQUIRED_PARAM in $GRUB_DEFAULT and update GRUB."
 echo ""
 
-# Read from the terminal so this also works when run via: curl ... | sudo bash
-read -r -p "Apply now? [y/N] " ANSWER 2>/dev/null < /dev/tty || ANSWER=""
-echo ""
-if [[ ! "$ANSWER" =~ ^[Yy]$ ]]; then
+if ask "Apply now?"; then
+    apply_fix
+    echo ""
+    echo -e "${GREEN}=== Fix Applied ===${NC}"
+    echo -e "${YELLOW}IMPORTANT: A REBOOT IS REQUIRED${NC} for changes to take effect."
+    echo "After reboot, run this script again to confirm."
+else
     echo "Not applied. Run this script again and answer 'y' to apply."
-    exit 0
 fi
-
-echo -e "${BLUE}Setting $REQUIRED_PARAM in GRUB...${NC}"
-
-# Backup original
-cp "$GRUB_DEFAULT" "$GRUB_DEFAULT.backup.$(date +%Y%m%d%H%M%S)"
-
-# Replace any older amdgpu.dcdebugmask value (e.g. 0x10) so only one remains
-sed -i -E '/^GRUB_CMDLINE_LINUX=/ s/ ?amdgpu\.dcdebugmask=[^ "]*//' "$GRUB_DEFAULT"
-
-# Add parameter to GRUB_CMDLINE_LINUX (creating it if it doesn't exist)
-if grep -q "^GRUB_CMDLINE_LINUX=" "$GRUB_DEFAULT"; then
-    sed -i "s/^GRUB_CMDLINE_LINUX=\"/GRUB_CMDLINE_LINUX=\"$REQUIRED_PARAM /" "$GRUB_DEFAULT"
-else
-    echo "GRUB_CMDLINE_LINUX=\"$REQUIRED_PARAM\"" >> "$GRUB_DEFAULT"
-fi
-
-echo -e "${GREEN}✓ Set $REQUIRED_PARAM${NC}"
-echo ""
-echo -e "${BLUE}Updating GRUB bootloader...${NC}"
-
-# Update GRUB based on distribution
-if command -v grub2-mkconfig >/dev/null 2>&1; then
-    if [[ -f /boot/grub2/grub.cfg ]]; then
-        grub2-mkconfig -o /boot/grub2/grub.cfg >/dev/null 2>&1
-        echo -e "${GREEN}✓ GRUB updated (BIOS)${NC}"
-    elif [[ -f /boot/efi/EFI/*/grub.cfg ]]; then
-        grub2-mkconfig -o /boot/efi/EFI/*/grub.cfg >/dev/null 2>&1
-        echo -e "${GREEN}✓ GRUB updated (UEFI)${NC}"
-    fi
-elif command -v update-grub >/dev/null 2>&1; then
-    update-grub >/dev/null 2>&1
-    echo -e "${GREEN}✓ GRUB updated${NC}"
-else
-    echo -e "${YELLOW}Warning: Could not find GRUB update command${NC}"
-    echo "         Please run: grub2-mkconfig -o /boot/grub2/grub.cfg"
-fi
-
-echo ""
-echo -e "${GREEN}=== Fix Applied ===${NC}"
-echo ""
-echo "PSR, PSR-SU and Panel Replay are disabled via $REQUIRED_PARAM."
-echo ""
-echo -e "${YELLOW}IMPORTANT: A REBOOT IS REQUIRED${NC} for changes to take effect."
-echo ""
-echo "After reboot, verify with: bash check-gpu-stability.sh"
-echo ""
-echo "See docs/TECHNICAL_DETAILS.md for deprecated workarounds and their removal rationale."

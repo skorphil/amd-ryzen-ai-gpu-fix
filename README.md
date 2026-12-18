@@ -24,7 +24,7 @@ Laptops reported with this issue include ASUS Zenbook S16 and Vivobook, Minisfor
 
 ## Quick Fix
 
-Download the latest release script, read it, then run it:
+Download the script, read it, then run it. It checks the current state and offers to apply the fix, or to remove it if it is already in place:
 
 ```bash
 curl -fsSLO https://github.com/skorphil/amd-ryzen-ai-gpu-fix/releases/latest/download/fix-gpu-stability.sh
@@ -32,16 +32,12 @@ less fix-gpu-stability.sh
 sudo bash fix-gpu-stability.sh
 ```
 
-Then **reboot** and verify with [check-gpu-stability.sh](check-gpu-stability.sh):
+- **Not applied:** asks `Apply now? [y/N]`, then sets `amdgpu.dcdebugmask=0x410` in `GRUB_CMDLINE_LINUX` (replacing any older value, with a backup) and regenerates the GRUB config.
+- **Already applied:** reports `Fix already in place` and asks `Remove the fix? [y/N]`.
 
-```bash
-curl -fsSLO https://github.com/skorphil/amd-ryzen-ai-gpu-fix/releases/latest/download/check-gpu-stability.sh
-bash check-gpu-stability.sh
-```
+Reboot after applying or removing, then run the script again to confirm the state.
 
 See [Releases](https://github.com/skorphil/amd-ryzen-ai-gpu-fix/releases) for the changelog.
-
-The script first checks the current state. If the fix is missing, it asks `Apply now? [y/N]` before changing anything. When you confirm, it sets `amdgpu.dcdebugmask=0x410` in `GRUB_CMDLINE_LINUX` (replacing any older `amdgpu.dcdebugmask` value, with a backup) and regenerates the GRUB config.
 
 If the freeze persists after the reboot, see [Troubleshooting](#troubleshooting).
 
@@ -60,11 +56,7 @@ Helps stability but is not verified as required:
 
 ## Uninstall
 
-```bash
-sudo bash uninstall.sh
-```
-
-Removes the `amdgpu.dcdebugmask` parameter (backup saved as `/etc/default/grub.bak-amd-strix-uninstall`) and the installed scripts. Reboot afterwards.
+Run the same script and answer `y` to **Remove the fix?** when it reports the fix is in place. It removes the `amdgpu.dcdebugmask` parameter (backup saved as `/etc/default/grub.bak-amd-strix-uninstall`) and cleans up files from older versions. Reboot afterwards.
 
 ## References
 
