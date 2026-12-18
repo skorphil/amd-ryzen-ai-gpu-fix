@@ -15,6 +15,8 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
+VERSION="1.2.0"
+
 GRUB_DEFAULT="${GRUB_DEFAULT:-/etc/default/grub}"
 CMDLINE_FILE="${CMDLINE_FILE:-/proc/cmdline}"
 REQUIRED_PARAM="amdgpu.dcdebugmask=0x410"
@@ -103,7 +105,7 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
-echo -e "${BLUE}=== AMD Ryzen AI GPU Stability Fix ===${NC}"
+echo -e "${BLUE}=== AMD Ryzen AI GPU Stability Fix v${VERSION} ===${NC}"
 echo ""
 
 if [[ ! -f "$GRUB_DEFAULT" ]]; then
